@@ -9,5 +9,8 @@
   "tags": "CAM, fdm, additive, slicing, ency-extension",
   "iconPath": "CuraPath_icon.png",
   "videoUrl": "",
-  "requiresRestart": false
+  "requiresRestart": false,
+  "reservedDomains": [
+    { "domain": "A-06", "entitlement": "ENCY Additive" }
+  ]
 }
