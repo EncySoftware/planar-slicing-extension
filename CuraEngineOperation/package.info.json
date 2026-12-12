@@ -1,0 +1,13 @@
+{
+  "packageId": "EncySoftware.CuraEngineOperation",
+  "version": "3.0.0",
+  "targetFramework": "net10.0-windows",
+  "sdkVersion": "3.0.6",
+  "description": "Planar slicing operation for ENCY: calculates FDM toolpaths with CuraEngine from UltiMaker Cura installed on the same computer.",
+  "author": "ENCY",
+  "category": "operation",
+  "tags": "CAM, fdm, additive, slicing, ency-extension",
+  "iconPath": "CuraPath_icon.png",
+  "videoUrl": "",
+  "requiresRestart": false
+}

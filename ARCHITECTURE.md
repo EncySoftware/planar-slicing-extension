@@ -8,7 +8,8 @@ planar-slicing-extension/
 ├── CuraEngineConnection/      Native C++ DLL — socket communication with CuraEngine process
 ├── CuraEngineNetWrapper/      C# wrapper — loads the native DLL at runtime via LoadLibrary
 ├── CuraEngineParametersLibrary/ C# — parses Cura JSON parameter definitions
-├── CuraEngineOperation/       C# — main ENCY extension entry point; produces the NuGet package
+├── CuraEngineOperation/       C# — main ENCY extension entry point; produces the store folder out/store
+├── docs/                      Extension documentation shown on the store card
 ├── CuraEngineConnectionTest/  C# — integration test harness
 ├── resources/                 Pre-built native binaries tracked in git LFS (see below)
 └── .stbuild/                  Nuke-based build system (EncySoftware.BuildSystem)
@@ -23,9 +24,9 @@ planar-slicing-extension/
 | `CuraConnectionInterface.dll` | MIDL + tlbimp (Windows SDK) | **Yes** — Windows SDK tools are available on `windows-latest` |
 | `CuraConnectionInterface.bpl` | Delphi 23.0 | No — Delphi is not available on GitHub Actions; `.bpl` is not required for the extension |
 | `CuraEngineConnection.dll` | C++ / Conan 1.x / CMake + MSVC | No — see note below |
-| `CuraEngineNetWrapper.dll` | .NET 8 / MSBuild | Yes |
-| `CuraEngineParametersLibrary.dll` | .NET 8 / MSBuild | Yes |
-| `CuraEngineOperation.dll` | .NET 8 / MSBuild | Yes |
+| `CuraEngineNetWrapper.dll` | .NET 10 / MSBuild | Yes |
+| `CuraEngineParametersLibrary.dll` | .NET 10 / MSBuild | Yes |
+| `CuraEngineOperation.dll` | .NET 10 / MSBuild | Yes |
 
 ### CuraConnectionInterface.dll — built in CI
 
@@ -76,45 +77,43 @@ step (MIDL + tlbimp) and placed in `$(OutDir)`.
 
 ---
 
-## NuGet package: EncySoftware.CuraEngineOperation
+## Store package: EncySoftware.CuraEngineOperation
 
 ENCY loads the extension by reading `CuraEngineOperation.settings.json`, which points to
-`${extensionJsonFolder}\CuraEngineOperation.dll`. All files must be in the **same flat directory**.
+`${extensionJsonFolder}\CuraEngineOperation.dll`. The extension reads everything else next to that dll: the operation
+description `CuraEngineToolpath_ExtOp.xml` and its icons, `CuraSettings.json`, the native `CuraEngineConnection.dll`
+and the translations in `UserLocalization/`.
 
-The package is structured so that the ENCY `RestorerNuget` template
-(`CopyLocalLockFileAssemblies=true`) places every required file in a single output folder:
+The extension is published to the ENCY Extension Store. A build with `EncyStoreFolder=true` (`commands/store.cmd`, the
+publish workflow) leaves the folder to publish in `out/store` (target `StoreFolder` of `CuraEngineOperation.csproj`); a
+missing file or a Git LFS pointer in place of `CuraEngineConnection.dll` fails it. The store packs the package from the
+folder and installs it as it is:
 
-| NuGet location | Files | Mechanism |
-|---|---|---|
-| `lib/net8.0-windows/` | `CuraEngineOperation.dll` | Default SDK packaging |
-| `contentFiles/any/any/` | Everything else (see below) | `CopyToOutputDirectory=Always` |
+| `out/store` | Files |
+|---|---|
+| top | `CuraEngineOperation.dll`, `CuraEngineNetWrapper.dll`, `CuraEngineParametersLibrary.dll` with their pdb |
+| top | `CuraConnectionInterface.dll` (IDL step), `NCalc.dll`, `Antlr4.Runtime.Standard.dll` |
+| top | `CuraEngineConnection.dll` from `resources/` (git LFS, C++ / Conan) |
+| top | `CuraEngineOperation.settings.json`, `CuraEngineToolpath_ExtOp.xml`, `CuraSettings.json`, both icons |
+| top | `package.info.json` (package id, SDK, category, tags) and `readme.md` (the store card) |
+| `UserLocalization/` | `en-US.po`, `ru_RU.po` |
+| `docs/` | the extension's documentation pages, shown by the store and not installed |
 
-Files packed as `contentFiles/any/any/`:
+The shared `OutDir` (`CuraEngineConnection/build/<Configuration>`) also holds the other projects and the IDL step's
+leftovers, so it is never published as it is.
 
-- `CuraEngineNetWrapper.dll`, `CuraEngineParametersLibrary.dll` — from `$(OutDir)` after C# build
-- `CuraConnectionInterface.dll` — from `$(OutDir)` after IDL build (MIDL + tlbimp)
-- `NCalc.dll`, `Antlr4.Runtime.Standard.dll` — from `$(OutDir)` (restored by NCalcSync package)
-- `CuraEngineConnection.dll` — from `resources/` (git LFS, C++ / Conan)
-- `CuraEngineOperation.settings.json`, `CuraEngineToolpath_ExtOp.xml`, `CuraSettings.json`
-- `CuraPath_icon.png` — from `CuraEngineOperation/` (also used as `PackageIcon` in NuGet metadata)
-- `UltimakerCuraPlugin_icon.png`, `UserLocalization/en-US.po`, `UserLocalization/ru_RU.po` — from `resources/`
+### The SDK pin
 
-### Zero runtime NuGet dependencies
+`EncySoftware.CAMAPI.SDK.Net` is pinned exactly (`[3.0.6]`) in every project, and `sdkVersion` in
+`CuraEngineOperation/package.info.json` names the same version. The store derives the minimal ENCY version from it;
+an extension built against an SDK newer than the installed ENCY does not load. Raise both together, and never above
+`registrableSdk` of `https://apps.encycam.com/api/sdk`: the store refuses such a version at publish.
 
-The `.nuspec` declares **no runtime dependencies**. All required assemblies are bundled directly
-in the package as `contentFiles`. This is intentional: ENCY's RestorerNuget template must be able
-to deploy the extension into any flat directory without performing additional NuGet restores.
+### No runtime NuGet dependencies
 
-This is enforced by marking every build-time package reference as `PrivateAssets="all"`:
-
-| Package | Project | Reason |
-|---|---|---|
-| `EncySoftware.CAMAPI.SDK.Net` | `CuraEngineOperation`, `CuraEngineNetWrapper` | Provided by the ENCY host process at runtime |
-| `NCalcSync` | `CuraEngineParametersLibrary` | DLLs bundled as contentFiles; declaring it as a dependency would cause ENCY to resolve it separately |
-
-**Rule**: whenever a new `PackageReference` is added to any project in this solution, it must be
-marked `PrivateAssets="all"` and its output DLL must be added as a `contentFiles` entry in
-`CuraEngineOperation.csproj`.
+Every build-time package reference is `PrivateAssets="all"`: CAMAPI assemblies are provided by the ENCY host process,
+and the NCalcSync dlls travel in the store folder. A new `PackageReference` follows the same rule, and its output dll is
+added to the `StoreFolder` target.
 
 ---
 
@@ -129,43 +128,37 @@ Entry point: `.stbuild/build.cmd` → `build.ps1` → bootstraps and runs `stbui
 |---|---|---|
 | `Restore` | `SetBuildInfo` | Restores NuGet dependencies for all C# projects |
 | `Compile` | `SetBuildInfo` | Full build: IDL (MIDL + tlbimp) + C++ (Conan/CMake) + C# |
-| `CompileDotnet` | `SetBuildInfo` | IDL + C# only — used by CI (no Conan required) |
-| `Pack` | `Compile` | Full build + create `.nupkg` (no publish) |
-| `Push` | `CompileDotnet` | IDL + C# build + create `.nupkg` + publish to NuGet feed |
+| `CompileDotnet` | `SetBuildInfo` | IDL + C# only — used by CI (no Conan required); leaves `out/store` |
 | `Clean` | `SetBuildInfo` | Remove all build artifacts |
+
+`commands/store.cmd` runs `CompileDotnet` in `Release_x64` with `EncyStoreFolder=true`.
 
 ### NuGet feeds
 
-Package discovery uses `SetStorageInfoFunc` in `buildspace.cs`:
-
-- **Primary** — `NUGET_FEED_URL` environment variable (publish destination; `nuget.org` in prod CI)
-- **Secondary** (restore only) — `https://nexus.encycam.com/repository/master/index.json`
-  (public; hosts `EncySoftware.*` packages)
-
-The stbuild bootstrap (`dotnet restore stbuild.csproj`) resolves `EncySoftware.BuildSystem` from
-`nuget.org` or `nexus.encycam.com` without a `NuGet.config` because both are publicly accessible.
+Restore uses nuget.org and `https://nexus.encycam.com/repository/master/index.json` (public; hosts `EncySoftware.*`
+packages).
 
 ---
 
 ## CI pipeline
 
-Both `publish_prod.yml` and `publish_test.yml` run on `windows-latest` and execute `--Target Push`.
+`.github/workflows/publish-to-ency-store.yml` runs on `windows-latest` on a `v*` tag or by hand on `v3/main`:
 
 ```
-checkout (lfs: true)          ← required to download resources/CuraEngineConnection.dll from LFS
+checkout (lfs: true)          ← resources/CuraEngineConnection.dll from LFS
   ↓
-build.ps1 --Target Push --Variant Release_x64
-  ├─ dotnet restore stbuild.csproj   (EncySoftware.BuildSystem from nexus.encycam.com)
-  ├─ dotnet build stbuild.csproj
-  └─ stbuild Push
-       ├─ CompileDotnet
-       │    ├─ midl.exe + tlbimp.exe → CuraConnectionInterface.dll  (IDL step)
-       │    └─ dotnet build CuraEngineOperation.csproj              (C# step)
-       │         (feeds: NUGET_FEED_URL + nexus.encycam.com via SetStorageInfoFunc)
-       └─ Deploy(onlyCreate: false)
-            ├─ dotnet pack   → EncySoftware.CuraEngineOperation.*.nupkg
-            └─ dotnet nuget push → NUGET_FEED_URL
+version: the tag, the input, or the next patch after the latest tag, never below package.info.json
+  ↓
+build.cmd --Target CompileDotnet --Variant Release_x64 --ForceBuild true   (EncyStoreFolder=true)
+  ├─ midl.exe + tlbimp.exe → CuraConnectionInterface.dll
+  └─ dotnet build → out/store
+  ↓
+EncySoftware/publish-extension-action@v1 (folder: out/store, version)
+  └─ the store packs the folder, stamps the version into package.info.json and publishes it on the card
+  ↓
+a manual run tags the commit
 ```
 
-Publish to `nuget.org` requires the `NUGET_AUTH_TOKEN` secret.
-Publish to `apiint.nugettest.org` requires the `NUGET_TEST_AUTH_TOKEN` secret.
+The repository is the card's trusted publisher: the run proves itself with its GitHub OIDC token and needs no secret.
+Only a tag push or a manual run on `v3/main` publishes; nothing a pull request runs gets the token, and the workflow
+never gets a `pull_request_target` trigger.

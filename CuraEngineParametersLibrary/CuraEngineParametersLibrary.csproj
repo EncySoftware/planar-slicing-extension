@@ -8,11 +8,11 @@
     <Nullable>enable</Nullable>
     <NoWarn>CS8603</NoWarn>
     <OutDir>../CuraEngineConnection/build/$(Configuration)</OutDir>
+    <!-- NCalc.dll and Antlr4.Runtime.Standard.dll land in the shared OutDir, where the store folder takes them from. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
-    <!-- PrivateAssets=all: NCalcSync DLLs are bundled as contentFiles in the extension package;
-         declaring it as a package dependency would cause ENCY to resolve it separately, resulting
-         in duplicate DLLs and a potential restore failure on feeds that do not host NCalcSync. -->
+    <!-- PrivateAssets=all: the extension ships the NCalcSync dlls itself and declares no package dependency. -->
     <PackageReference Include="NCalcSync" Version="3.12.0" PrivateAssets="all" />
   </ItemGroup>
 </Project>

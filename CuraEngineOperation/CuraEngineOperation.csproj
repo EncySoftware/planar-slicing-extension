@@ -2,39 +2,29 @@
 
   <PropertyGroup>
     <Title>CuraEngineOperation</Title>
-    <Description>CuraEngineOperation</Description>
     <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <NoWarn>CS8603</NoWarn>
     <OutDir>../CuraEngineConnection/build/$(Configuration)</OutDir>
     <Authors>ENCY</Authors>
-    <PackageId>EncySoftware.CuraEngineOperation</PackageId>
-    <PackageTags>ency-extension;operationsolver</PackageTags>
     <Description>Allows ENCY to calculate toolpath using the CuraEngine which is the part of Ultimaker Cura (https://ultimaker.com/)</Description>
-    <PackageIcon>CuraPath_icon.png</PackageIcon>
-    <PackageProjectUrl>https://github.com/EncySoftware/planar-slicing-extension</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/EncySoftware/planar-slicing-extension</RepositoryUrl>
-    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- The folder the store publishes: exactly what the ENCY extension folder gets, plus the card's readme and docs. -->
+    <StoreDir>$(MSBuildThisFileDirectory)..\out\store\</StoreDir>
   </PropertyGroup>
 
-  <!-- CAMAPI is provided by the ENCY host process; PrivateAssets=all keeps it out of the .nuspec
-       so consumers do not pull ENCY assemblies when restoring this package. -->
+  <!-- Pinned exactly: an extension built against a newer SDK than the installed ENCY does not load. Keep sdkVersion in package.info.json the same. -->
   <ItemGroup>
-    <PackageReference Include="EncySoftware.CAMAPI.SDK.Net" Version="3.0.7-dev.4" PrivateAssets="all" />
+    <PackageReference Include="EncySoftware.CAMAPI.SDK.Net" Version="[3.0.6]" PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- Compile-time references and managed project dependencies. -->
   <ItemGroup>
     <ProjectReference Include="..\CuraEngineNetWrapper\CuraEngineNetWrapper.csproj" />
     <ProjectReference Include="..\CuraEngineParametersLibrary\CuraEngineParametersLibrary.csproj" />
   </ItemGroup>
 
-  <!-- CuraConnectionInterface.dll is produced by the IDL build step (MIDL + tlbimp).
-       Placed inside a Target so the build system does not strip it when creating the .copy.csproj for pack.
-       Private=false prevents double-copying; the contentFiles entry below handles deployment. -->
+  <!-- CuraConnectionInterface.dll comes from the IDL build step (MIDL + tlbimp); declared in a Target so the build system keeps it. -->
   <Target Name="AddCuraConnectionInterfaceRef" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>
       <Reference Include="$(OutDir)\CuraConnectionInterface.dll">
@@ -43,70 +33,38 @@
     </ItemGroup>
   </Target>
 
-  <!-- Package icon and readme (NuGet metadata only, not deployed to extension folder). -->
+  <!-- Files ENCY reads next to the extension dll. -->
   <ItemGroup>
-    <None Include="CuraPath_icon.png" Pack="true" PackagePath="\" />
-    <None Include="..\README.md" Pack="true" PackagePath="\" />
+    <None Include="CuraEngineOperation.settings.json" CopyToOutputDirectory="Always" />
+    <None Include="CuraEngineToolpath_ExtOp.xml" CopyToOutputDirectory="Always" />
+    <None Include="CuraSettings.json" CopyToOutputDirectory="Always" />
+    <None Include="CuraPath_icon.png" CopyToOutputDirectory="Always" />
+    <None Include="..\resources\UltimakerCuraPlugin_icon.png" Link="UltimakerCuraPlugin_icon.png" CopyToOutputDirectory="Always" />
+    <None Include="..\resources\CuraEngineConnection.dll" Link="CuraEngineConnection.dll" CopyToOutputDirectory="Always" />
+    <None Include="..\resources\UserLocalization\*.po" Link="UserLocalization\%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
   </ItemGroup>
 
-  <!-- Package icon deployed to the ENCY extension folder alongside the main DLL. -->
-  <ItemGroup>
-    <None Include="CuraPath_icon.png" Pack="true" PackagePath="contentFiles/any/any/">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
-
-  <!-- Extension descriptor files: deployed alongside the main DLL in the ENCY extension folder. -->
-  <ItemGroup>
-    <None Include="CuraEngineToolpath_ExtOp.xml" Pack="true" PackagePath="contentFiles/any/any/">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Include="CuraEngineOperation.settings.json" Pack="true" PackagePath="contentFiles/any/any/">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Include="CuraSettings.json" Pack="true" PackagePath="contentFiles/any/any/">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
-
-  <!-- Managed dependency DLLs built from source; resolved from the shared OutDir after compilation. -->
-  <ItemGroup>
-    <None Include="$(OutDir)\CuraEngineNetWrapper.dll" Pack="true" PackagePath="contentFiles/any/any/">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Include="$(OutDir)\CuraEngineParametersLibrary.dll" Pack="true" PackagePath="contentFiles/any/any/">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Include="$(OutDir)\NCalc.dll" Pack="true" PackagePath="contentFiles/any/any/">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Include="$(OutDir)\Antlr4.Runtime.Standard.dll" Pack="true" PackagePath="contentFiles/any/any/">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
-
-  <!-- CuraConnectionInterface.dll is built by the IDL step; packed from OutDir. -->
-  <ItemGroup>
-    <None Include="$(OutDir)\CuraConnectionInterface.dll" Pack="true" PackagePath="contentFiles/any/any/">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
-
-  <!-- Native DLLs and localisation resources tracked in git LFS under resources/.
-       TODO: when rebuilding CuraEngineConnection, update resources/ and commit via LFS. -->
-  <ItemGroup>
-    <None Include="..\resources\CuraEngineConnection.dll" Pack="true" PackagePath="contentFiles/any/any/">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Include="..\resources\UltimakerCuraPlugin_icon.png" Pack="true" PackagePath="contentFiles/any/any/">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Include="..\resources\UserLocalization\en-US.po" Pack="true" PackagePath="contentFiles/any/any/UserLocalization/">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Include="..\resources\UserLocalization\ru_RU.po" Pack="true" PackagePath="contentFiles/any/any/UserLocalization/">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
+  <!-- The store folder, built only when EncyStoreFolder=true (commands/store.cmd, the publish workflow): the shared OutDir also holds other projects and the IDL step's leftovers. -->
+  <Target Name="StoreFolder" AfterTargets="Build" Condition="'$(EncyStoreFolder)' == 'true'">
+    <Error Condition="$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\resources\CuraEngineConnection.dll').StartsWith('version https://git-lfs'))"
+           Text="resources\CuraEngineConnection.dll is a Git LFS pointer: run git lfs pull before building the store folder" />
+    <ItemGroup>
+      <StoreFile Include="$(OutDir)\CuraEngineOperation.dll;$(OutDir)\CuraEngineOperation.pdb" />
+      <StoreFile Include="$(OutDir)\CuraEngineNetWrapper.dll;$(OutDir)\CuraEngineNetWrapper.pdb" />
+      <StoreFile Include="$(OutDir)\CuraEngineParametersLibrary.dll;$(OutDir)\CuraEngineParametersLibrary.pdb" />
+      <StoreFile Include="$(OutDir)\CuraConnectionInterface.dll;$(OutDir)\NCalc.dll;$(OutDir)\Antlr4.Runtime.Standard.dll" />
+      <StoreFile Include="$(OutDir)\CuraEngineConnection.dll" />
+      <StoreFile Include="$(OutDir)\CuraEngineOperation.settings.json;$(OutDir)\CuraEngineToolpath_ExtOp.xml;$(OutDir)\CuraSettings.json" />
+      <StoreFile Include="$(OutDir)\CuraPath_icon.png;$(OutDir)\UltimakerCuraPlugin_icon.png" />
+      <StoreFile Include="package.info.json;readme.md" />
+      <StoreLocalization Include="..\resources\UserLocalization\*.po" />
+      <StoreDocs Include="..\docs\**\*.md;..\docs\**\*.png;..\docs\**\*.jpg" />
+    </ItemGroup>
+    <Error Condition="!Exists('%(StoreFile.Identity)')" Text="The store folder misses %(StoreFile.Identity)" />
+    <RemoveDir Directories="$(StoreDir)" />
+    <Copy SourceFiles="@(StoreFile)" DestinationFolder="$(StoreDir)" />
+    <Copy SourceFiles="@(StoreLocalization)" DestinationFolder="$(StoreDir)UserLocalization" />
+    <Copy SourceFiles="@(StoreDocs)" DestinationFiles="@(StoreDocs->'$(StoreDir)docs\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
 
 </Project>

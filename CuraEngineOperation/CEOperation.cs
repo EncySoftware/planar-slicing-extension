@@ -68,9 +68,26 @@ public class CuraEngineOperationSolver :
     private const string HandlerIdentInitModelFormers = "InitModelFormers";
     private const string HandlerIdentLoadSaveXml = "LoadSaveXml";
     private bool IsCorrectInitSolver = false;
-    private string ExtensionVersion = "planar-slicing-extension v1.2.2";
+    private static readonly string ExtensionVersion = "planar-slicing-extension " + PackageVersion();
     private string _warningMessage = "Cura not found installed. Set path to CuraEngine.exe manually.\nParameters tab -> Set Cura path";
     
+    /// <summary>
+    /// The version the store stamped into package.info.json next to the dll; "dev" for a local build
+    /// </summary>
+    private static string PackageVersion()
+    {
+        try
+        {
+            var folder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? "";
+            using var info = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "package.info.json")));
+            return "v" + info.RootElement.GetProperty("version").GetString();
+        }
+        catch (Exception)
+        {
+            return "dev";
+        }
+    }
+
     /// <summary>
     /// Nothing to do
     /// </summary>

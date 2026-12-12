@@ -1,50 +1,36 @@
 # planar-slicing-extension
-Extension that allows you to calculate toolpath using the CuraEngine which is the part of Ultimaker Cura (https://ultimaker.com/)
 
-This plugin is designed to integrate an operation based on Ultimaker Cura.
+Extension for ENCY 3 that adds the **Planar slicing** operation: an FDM toolpath calculated by CuraEngine, the slicer
+of UltiMaker Cura (https://ultimaker.com/).
 
-## Installation instructions:
-If this extension was previously installed, it is recommended to uninstall it first. See the uninstallation instructions below.
-1) Download and install Ultimaker Cura (https://github.com/Ultimaker/Cura/releases/download/5.7.1/UltiMaker-Cura-5.7.1-win64-X64.exe)
-Recommended version: 5.7.1
+## Installation
 
-2) Select the latest version and download the "planar-slicing-extension.dext" from the Assets section.
-https://github.com/EncySoftware/planar-slicing-extension/releases 
+1. Download and install UltiMaker Cura. Recommended version: 5.7.1
+   (https://github.com/Ultimaker/Cura/releases/tag/5.7.1).
+2. In ENCY, open **Start page → Extensions**, find **Planar slicing (CuraEngine)** and press **Install**.
+3. Restart ENCY. The **Planar slicing** operation appears in the **Additive** section.
 
-3) Download and install recommended ENCY version (as indicated in the downloaded extension release description) 
-   
-4) Double click on the downloaded "planar-slicing-extension.dext" file for automatic installation (ENCY must be closed during the installation)
+If the operation reports that Cura is not found, open its **Parameters** tab, expand **Set Cura path**, check
+**Set path** and choose `CuraEngine.exe` in the Cura installation folder. The setup pages are in [docs](docs/index.md).
 
-5) Launch ENCY
+## Uninstallation
 
-6) The "Planar slicing" operation will appear in the "Additive" section
+Open **Start page → Extensions**, find **Planar slicing (CuraEngine)** among the installed extensions, press
+**Uninstall** and restart ENCY.
 
-## Manual extension installation instructions:
-If this extension was previously installed, it is recommended to uninstall it first. See the uninstallation instructions below.
+## Localization
 
-You can also install the “planar-slicing-extension” through ENCY manually:
-1) Launch ENCY
-   
-2) Open settings
-   
-3) Select the “Extensions” tab
-   
-4) Click “Install” and, in the window that appears, select the downloaded file “planar-slicing-extension.dext”
+The operation language is based on ENCY language, provided that this language is available in Cura. You can also
+manually add translations by creating a file in the “UserLocalization” folder with the extension “*.po” and the
+language name in the BCP 47 Code format (example en-US.po). The “UserLocalization” folder is in the folder where the
+extension is installed.
 
-5) Restart ENCY
+## Building and publishing
 
-## Uninstallation instructions:
-1) Launch ENCY
+See [ARCHITECTURE.md](ARCHITECTURE.md). In short: `commands/store.cmd` builds the folder the store publishes into
+`out/store`, and a `v*` tag publishes the next version to the ENCY Extension Store through
+`.github/workflows/publish-to-ency-store.yml`.
 
-2) Open settings
+## License
 
-3) Select the “Extensions” tab
-
-4) Select “Extension for Planar slicing operation based on Cura” from the list
-
-5) Click “Uninstall”
-   
-6) Restart ENCY
-
-## Localization:
-The operation language is based on ENCY language, provided that this language is available in Cura. You can also manually add translations by creating a file in the “UserLocalization” folder with the extension “*.po” and the language name in the BCP 47 Code format (example en-US.po). The “UserLocalization” folder is located at the path where Planar slicing extension is installed. You can find the path in ENCY settings, in the "Extensions" tab, by selecting the Planar slicing extension.
+GNU Affero General Public License v3, see [LICENSE](LICENSE).

@@ -1,6 +1,6 @@
 {
-  "name": "Extension for Planar slicing operation based on Cura (v1.2.2)",
-  "description": "Extension that allows you to calculate toolpath using the CuraEngine which is the part of Ultimaker Cura (https://ultimaker.com/)",
+  "name": "Planar slicing (CuraEngine)",
+  "description": "Planar slicing operation that calculates FDM toolpaths with CuraEngine from UltiMaker Cura (https://ultimaker.com/)",
   "module_path": "${extensionJsonFolder}\\CuraEngineOperation.dll",
   "extensions": [
     {

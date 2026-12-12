@@ -120,6 +120,7 @@ public class Build : NukeBuild
     /// Build IDL and C# projects. Used by CI where Conan/CMake are not available.
     /// IDL is compiled via MIDL + tlbimp (Windows SDK tools on windows-latest).
     /// CuraEngineConnection.dll (C++ / Conan) is sourced from resources/ tracked in git LFS.
+    /// The extension's build leaves the folder the store publishes in out/store.
     /// </summary>
     private Target CompileDotnet => _ => _
         .DependsOn(SetBuildInfo)
@@ -129,29 +130,6 @@ public class Build : NukeBuild
             BSpace.Projects.Compile(Variant, true,
                 project => string.Equals(project.Type, "CSharp", StringComparison.OrdinalIgnoreCase)
                         || string.Equals(project.Type, "Idl",    StringComparison.OrdinalIgnoreCase));
-        });
-
-    /// <summary>
-    /// Create NuGet package without publishing. Requires the full toolchain.
-    /// Run this locally before reviewing the package contents.
-    /// </summary>
-    private Target Pack => _ => _
-        .DependsOn(SetBuildInfo, Compile)
-        .Executes(() =>
-        {
-            BSpace.Projects.Deploy(Variant, true, _ => true);
-        });
-
-    /// <summary>
-    /// Build C# projects, create NuGet package, and publish to the feed.
-    /// Intended for CI. Native DLLs are sourced from resources/.
-    /// Requires NUGET_FEED_URL and NUGET_AUTH_TOKEN environment variables.
-    /// </summary>
-    private Target Push => _ => _
-        .DependsOn(SetBuildInfo, CompileDotnet)
-        .Executes(() =>
-        {
-            BSpace.Projects.Deploy(Variant, false, project => project.JsonPath.Contains("CuraEngineOperationProject.json"));
         });
 
     /// <summary>
