@@ -142,22 +142,37 @@ function Test-ExtensionFolder {
     Write-Summary "INFO installed version $($info.version), SDK $($info.sdkVersion)"
 }
 
-# Machines of the installed library that carry an additive tool holder, the kind the operation needs.
+# Machines of the installed library that carry an additive tool holder, the kind the operation needs: each schema's
+# file, the name it registers and its GUID.
 function Get-AdditiveMachines {
     $libraries = @(Get-ChildItem (Join-Path $env:ProgramData 'ENCY Software') -Directory -Recurse -Filter 'Machines' -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -match 'Version 3\\Machines$' })
     foreach ($library in $libraries) {
         Get-ChildItem $library.FullName -Recurse -Filter '*.xml' -File -ErrorAction SilentlyContinue |
             Where-Object { Select-String -Path $_.FullName -Pattern '<AdditiveTool DefaultValue="true"' -SimpleMatch -Quiet } |
-            ForEach-Object { $_.FullName }
+            ForEach-Object {
+                $text = Get-Content $_.FullName -Raw
+                [pscustomobject]@{
+                    File = $_.FullName
+                    Name = [regex]::Match($text, '<TypeName DefaultValue="([^"]+)"').Groups[1].Value
+                    Guid = [regex]::Match($text, '<GUID DefaultValue="(\{[^"]+\})"').Groups[1].Value
+                }
+            }
     }
 }
 
-# A new project on a machine that offers the operation; the machine file, or null when none does.
+function Set-Machine($name, $machine) {
+    $arguments = @('--machine-file', $machine.File)
+    if ($machine.Name) { $arguments += @('--machine-name', $machine.Name) }
+    if ($machine.Guid) { $arguments += @('--machine-guid', $machine.Guid) }
+    Invoke-Cam $name 'set-machine' $arguments
+}
+
+# A new project on a machine that offers the operation; the machine, or null when none does.
 function New-AdditiveProject {
     Step 'finding a machine that offers Planar slicing'
     $candidates = @(Get-AdditiveMachines)
-    Write-Summary "INFO machines with an additive tool: $(($candidates | ForEach-Object { Split-Path $_ -Leaf }) -join ', ')"
+    Write-Summary "INFO machines with an additive tool: $(($candidates | ForEach-Object { "$($_.Name) $($_.Guid)" }) -join ', ')"
     $index = 0
     foreach ($machine in $candidates) {
         $index++
@@ -166,14 +181,14 @@ function New-AdditiveProject {
             Write-Summary "INFO new project: $($created.Failure)"
             continue
         }
-        $set = Invoke-Cam "set-machine-$index" 'set-machine' @('--machine-file', $machine)
+        $set = Set-Machine "set-machine-$index" $machine
         if ($set.Failure) {
-            Write-Summary "INFO set-machine $(Split-Path $machine -Leaf): $($set.Failure)"
+            Write-Summary "INFO set-machine $($machine.Name): $($set.Failure)"
             continue
         }
         $types = Invoke-Cam "types-$index" 'list-operation-types' @('--format', 'json')
         $listed = "$($types.Out)" -match [regex]::Escape($operationType)
-        Write-Summary "INFO $(Split-Path $machine -Leaf) offers $operationType`: $listed"
+        Write-Summary "INFO $($machine.Name) offers $operationType`: $listed"
         if ($listed) {
             return $machine
         }
@@ -278,6 +293,9 @@ Invoke-Scenario {
     }
     $machine = New-AdditiveProject
     Check 'a machine of the library offers Planar slicing' ([bool]$machine) "no machine with an additive tool lists $operationType"
+    if ($machine) {
+        Write-Summary "INFO the machine: $($machine.Name) $($machine.Guid) in $($machine.File)"
+    }
     if (-not $machine) { return }
 
     Step 'adding Planar slicing without Cura on the machine'
@@ -297,7 +315,7 @@ Invoke-Scenario {
     }
     Step 'calculating Planar slicing for a cube'
     $null = Invoke-Cam 'new-project-cura' 'new-project'
-    $null = Invoke-Cam 'set-machine-cura' 'set-machine' @('--machine-file', $machine)
+    $null = Set-Machine 'set-machine-cura' $machine
     $cube = Join-Path $env:TEMP 'cube20.stl'
     New-Cube $cube
     $imported = Invoke-Cam 'import-cube' 'import-geometry' @('--file', $cube)
