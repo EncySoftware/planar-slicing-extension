@@ -90,10 +90,10 @@ function Invoke-Cam([string]$name, [string]$command, [string[]]$arguments = @(),
     [pscustomobject]@{ Failure = $failure; Out = $out; Process = $run }
 }
 
-# The JSON camcli prints between its own log lines.
+# The JSON camcli prints between its own log lines, which open with a "[hh:mm:ss]" stamp.
 function Get-CamJson([string]$text) {
     $lines = @($text -split "`r?`n")
-    $first = [Array]::FindIndex($lines, [Predicate[string]] { param($l) $l -match '^\s*[\[{]' })
+    $first = [Array]::FindIndex($lines, [Predicate[string]] { param($l) $l -match '^\s*(\{|\[\s*([\[{"\]]|$))' })
     if ($first -lt 0) { return $null }
     $close = if ($lines[$first].Trim().StartsWith('[')) { '^\s*\]' } else { '^\s*\}' }
     $last = [Array]::FindLastIndex($lines, [Predicate[string]] { param($l) $l -match $close })
